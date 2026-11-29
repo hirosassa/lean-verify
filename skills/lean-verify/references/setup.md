@@ -4,6 +4,8 @@
 
 Run `scripts/check_lean.sh`. It prints whether `elan` / `lean` / `lake` are present and their versions.
 
+The installer puts binaries in `~/.elan/bin` and only edits shell rc files, so a non-login shell (such as an agent's) may not have them on `PATH`. The script also looks in `~/.elan/bin`; if it finds them there it prints `found (not on PATH)` and `hint: export PATH="$HOME/.elan/bin:$PATH"`. Run that `export` in the same command as `lean` / `lake`, or use the full path `~/.elan/bin/lean`.
+
 ## 2. Install (if missing; get the user's confirmation first)
 
 `elan` is Lean's toolchain manager (the equivalent of rustup for Rust).
@@ -26,7 +28,7 @@ After installing, restart the shell and run `elan default stable` to make the la
 lean file.lean        # no error = proof succeeded; counterexamples appear as errors
 ```
 
-Put `import Std.Tactic.BVDecide` at the top of the file to use `bv_decide`.
+Put `import Std.Tactic.BVDecide` at the top of the file to use `bv_decide`; without it `bv_decide` fails with "to use `bv_decide`, please include `import Std.Tactic.BVDecide`" (a minimal template is in SKILL.md, workflow step 3).
 
 ## 4. Add plausible (when you need property-based testing; get the user's permission first)
 

@@ -2,13 +2,26 @@
 # Check whether a Lean environment is available. Uses a timeout so it doesn't hang on a download/lock wait.
 set -u
 
+# The elan installer puts binaries in ~/.elan/bin and only edits shell rc files, so non-login shells
+# (like an agent's) often don't have it on PATH. Look there too and tell the caller how to call it.
+elan_bin="$HOME/.elan/bin"
+off_path=0
 for cmd in elan lean lake; do
   if command -v "$cmd" >/dev/null 2>&1; then
     echo "found: $cmd -> $(command -v "$cmd")"
+  elif [ -x "$elan_bin/$cmd" ]; then
+    echo "found (not on PATH): $cmd -> $elan_bin/$cmd"
+    off_path=1
   else
     echo "missing: $cmd"
   fi
 done
+
+if [ "$off_path" = 1 ]; then
+  echo 'hint: export PATH="$HOME/.elan/bin:$PATH"'
+  echo "      Run it before lean/lake, or call the binaries by full path (every Bash call starts a fresh shell)."
+  PATH="$elan_bin:$PATH"   # so the checks below see them too
+fi
 
 if ! command -v elan >/dev/null 2>&1; then
   echo "elan is missing. Install it following references/setup.md (after confirming with the user)."

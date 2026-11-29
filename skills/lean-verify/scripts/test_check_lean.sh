@@ -30,4 +30,20 @@ mkdir -p "$tmp/lean/.lake/packages/plausible"
 printf 'import Lake\nrequire plausible from git "https://github.com/leanprover-community/plausible"\n' > "$tmp/lean/lakefile.lean"
 expect "lakefile.lean project" "$tmp/lean" "plausible: available"
 
+# elan not on PATH: stub only the external toolchain binaries (lean/elan/lake) under a fake HOME.
+# $1: description, $2: HOME, $3: expected line; runs from a single-file dir with a PATH that has no real elan.
+expect_home() {
+  out="$(cd "$tmp/single" && HOME="$2" PATH="/usr/bin:/bin" "$here/check_lean.sh" 2>&1)"
+  if grep -qxF "$3" <<<"$out"; then echo "ok: $1"; else echo "FAIL: $1 (expected '$3')"; echo "$out" | sed 's/^/    /'; fail=1; fi
+}
+
+mkdir -p "$tmp/home/.elan/bin"
+for b in elan lean lake; do printf '#!/bin/sh\necho "stub %s 4.0.0"\n' "$b" > "$tmp/home/.elan/bin/$b"; chmod +x "$tmp/home/.elan/bin/$b"; done
+expect_home "elan only in ~/.elan/bin is found" "$tmp/home" "found (not on PATH): elan -> $tmp/home/.elan/bin/elan"
+expect_home "suggests export PATH" "$tmp/home" 'hint: export PATH="$HOME/.elan/bin:$PATH"'
+expect_home "still reports plausible" "$tmp/home" "plausible: unavailable (single-file mode)"
+
+mkdir -p "$tmp/emptyhome"
+expect_home "nothing anywhere: install message" "$tmp/emptyhome" "elan is missing. Install it following references/setup.md (after confirming with the user)."
+
 exit $fail

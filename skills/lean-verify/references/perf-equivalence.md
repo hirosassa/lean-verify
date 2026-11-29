@@ -13,7 +13,23 @@ Measuring speed is not Lean's job. Splitting the roles avoids wasted effort: **m
 4. Prove it with `bv_decide` (fixed width) / `omega` (linear arithmetic) / induction (recursion, loops)
 5. If it doesn't go through, look at the counterexample. **The counterexample is concrete evidence that "for this input the optimization changes the result"**, and it tells you which precondition the optimization needs
 6. If a precondition is needed, state it as `(h : ...)` and separately confirm that callers guarantee it (types, asserts, preconditions)
-7. If adopting it, confirm with a benchmark that it is actually faster
+7. Run the mutation check below
+8. If adopting it, confirm with a benchmark that it is actually faster
+
+## Mutation check (make sure the proof isn't vacuous)
+
+A proof that succeeds says nothing if the property is trivially true or the hypotheses are contradictory. After proving `fast x = slow x`, **break the implementation on purpose** and confirm Lean notices:
+
+1. Copy the theorem and change exactly one constant or operator (`<<< 3` → `<<< 2`, `+` → `-`, `<` → `≤`).
+2. Run it. `bv_decide` should report a counterexample (or `decide` / `#eval` should print `false`).
+3. If the mutant is still proved, suspect the model: contradictory `(h : ...)`, a spec that ignores the inputs, or a definition that was never unfolded. Fix it before trusting the original proof.
+
+```lean
+theorem mul10 (x : BitVec 32) : (x <<< 3) + (x <<< 1) = x * 10 := by bv_decide         -- proved
+theorem mul10_mutant_ng (x : BitVec 32) : (x <<< 2) + (x <<< 1) = x * 10 := by bv_decide -- must FAIL
+```
+
+Keep the mutants in a scratch file or mark them `_ng` as `assets/examples/bv_overflow_and_strength_reduction.lean` does. For induction proofs, `#eval` a perturbed claim over small `n` (see `assets/examples/induction_decide_omega.lean`); the other examples there are `decide` / `omega` facts whose hypotheses are visible, so they need no mutant.
 
 ## By pattern
 

@@ -17,7 +17,7 @@ Write the spec in a way that is **more naive and obviously correct** than the im
    - Idempotence: `f (f x) = f x`
 3. **Model it**: translate to Lean following the semantics of the original language (see "Modeling pitfalls" in SKILL.md).
 4. **Get a counterexample first**: `bv_decide` (fixed width), `plausible` (structured data), `#eval` (small domains).
-5. **Translate the counterexample back**: write a minimal test that runs the original code with the inputs Lean returned, and **confirm that it actually fails**. If it doesn't reproduce, the model is off; fix the model.
+5. **Translate the counterexample back**: write a minimal test that runs the original code (Rust, Python, ...) with the inputs Lean returned, and **confirm that it actually fails**. Don't call it a bug until it does. If it doesn't reproduce, the model is off; fix the model.
 6. **Re-verify after the fix**: translate the fixed version into Lean and confirm the same property is provable, then keep the reproducing test as a regression test.
 
 ## Bugs typically found
@@ -35,6 +35,14 @@ Write the spec in a way that is **more naive and obviously correct** than the im
 See `assets/examples/bv_overflow_and_strength_reduction.lean` (run with `lean` and confirmed).
 - `avgBad` yields the counterexample `a = b = 0xFFFFFFFF`
 - `avgGood` (`(a & b) + ((a ^ b) >> 1)`) is proved
+
+## "potentially spurious counterexample"
+
+`bv_decide` prints this when the counterexample may be an artifact of the model rather than a real failing input. It happens when the goal involves an `opaque` variable, an expression you abstracted into a free variable, or floating-point values. The assignment can then include values the real code never produces.
+
+1. Plug the reported inputs into the real code and see whether it fails.
+2. If it doesn't, model the abstracted part (or add a precondition for what it guarantees) and rerun.
+3. Report a bug only after step 1 reproduces it.
 
 ## Caveats
 
